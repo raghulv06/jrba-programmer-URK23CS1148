@@ -1,0 +1,10 @@
+# Bug Fix Log (`billing.py`)
+
+| # | Function | What goes wrong | Cause in the code | Fix | How I found it |
+| :-: | :--- | :--- | :--- | :--- | :--- |
+| 1 | `round_up_kg` | `round_up_kg(2.3)` returns `2` instead of `3`. | Used `int(weight_kg)`, which truncates decimals down instead of rounding up. | Replaced `int(weight_kg)` with `math.ceil(weight_kg)`. | Starter test `test_round_up_kg_rounds_up` failed (`assert 2 == 3`). |
+| 2 | `chargeable_weight` | Picks the smaller weight (`2` instead of `5` for `40x30x20` cm, `2 kg`). | Called `min(actual_kg, volumetric)` instead of `max(...)`. | Changed `min(actual_kg, volumetric)` to `max(actual_kg, volumetric)`. | Wrote `test_chargeable_weight_picks_higher` using the check-yourself case; it returned `2` instead of `5`. |
+| 3 | `parse_amount` | Raises `ValueError` on `"Rs 1,250"`. | Only removed `"Rs"` and whitespace, leaving the comma `,` before `int()`. | Added `.replace(",", "")` before `.strip()`. | Wrote `test_parse_amount_handles_commas_and_spaces`, which raised `ValueError: invalid literal for int() with base 10: '1,250'`. |
+| 4 | `discount_percent` | Returns `0` for `5000` and `5` for `20000`. | Used strict `>` instead of `>=` when checking `DISCOUNT_SLABS`. | Changed `monthly_amount > minimum` to `monthly_amount >= minimum`. | Wrote `test_discount_percent_inclusive_thresholds` for boundary values `5000` and `20000`. |
+| 5 | `add_line` | Calling `add_line(...)` twice without `lines` shares the same list across calls. | Used a mutable default argument `lines=[]`, which is created once at function definition time. | Changed default to `lines=None` and initialized `lines = []` inside the function when `None`. | Wrote `test_add_line_avoids_shared_default_list` and saw the second call return 2 items instead of 1. |
+| 6 | `invoice_total` | Subtotal misses the first item (e.g., `3000 + 2500` gives `2500`, and `[{"amount": 4000}]` gives `0`). | Loop started at index `1` (`range(1, len(lines))`) instead of index `0`. | Replaced index loop with `for line in lines:`. | Wrote `test_invoice_total_includes_first_line` and saw the first line's amount missing from `subtotal`. |
